@@ -12,7 +12,11 @@ if (!url) {
 }
 const sql = neon(url);
 const schema = await readFile(new URL("../../db/schema.sql", import.meta.url), "utf8");
-for (const stmt of schema.split(/;\s*\n/).filter((s) => s.trim() && !s.trim().startsWith("--"))) {
+const schemaWithoutComments = schema
+  .split("\n")
+  .filter((line) => !line.trim().startsWith("--"))
+  .join("\n");
+for (const stmt of schemaWithoutComments.split(/;\s*\n/).filter((s) => s.trim())) {
   await sql.query(stmt);
 }
 const seed = JSON.parse(
