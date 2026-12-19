@@ -1,117 +1,98 @@
-import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Lexend_Giga, Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
-import NextTopLoader from "nextjs-toploader";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { EXTERNAL_LINKS } from "@/config/external-links";
 import {
-  BILLS_FEED_PATH,
-  BILLS_FEED_TITLE,
-} from "@/features/bills/shared/utils/bill-rss-feed";
-import { env } from "@/lib/env";
+  HERO_IMAGE_ALT,
+  HERO_IMAGE_PATH,
+  LAST_UPDATED,
+  NEXT_UPDATE,
+  SITE_TITLE,
+} from "@/config/site";
+import "./globals.css";
 
-const notoSansJP = Noto_Sans_JP({
-  variable: "--font-noto-sans-jp",
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-});
-
-const lexendGiga = Lexend_Giga({
-  variable: "--font-lexend-giga",
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "800", "900"],
-});
-
-// トピックの代表意見など、引用文を明朝体で表示するために使用
-const notoSerifJP = Noto_Serif_JP({
-  variable: "--font-noto-serif-jp",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-});
-
-const isDev = process.env.NODE_ENV === "development";
-const isStaging = process.env.VERCEL_TARGET_ENV === "staging";
-const siteTitle = "みらい議会｜チームみらい";
-const siteDescription =
-  "国会で今どんな法案が検討されているか、わかりやすく伝えるプラットフォーム";
-const siteName = "みらい議会";
-const ogImage = {
-  url: "/ogp.jpg",
-  width: 1200,
-  height: 630,
-  alt: "みらい議会のOGPイメージ",
-};
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : undefined);
 
 export const metadata: Metadata = {
-  metadataBase: new URL(env.webUrl),
-  title: siteTitle,
-  description: siteDescription,
-  keywords: [siteName, "議案", "政治", "日本", "政策", "解説", "チームみらい"],
-  icons: {
-    icon: isDev
-      ? "/icons/pwa/icon_dev_192_v3.png"
-      : isStaging
-        ? "/icons/pwa/icon_staging_192.png"
-        : "/icons/pwa/icon_android_192.png",
-    apple: isStaging
-      ? "/icons/pwa/icon_staging_ios.png"
-      : "/icons/pwa/icon_ios.png",
-  },
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  title: SITE_TITLE,
+  description:
+    "石巻市議会公式サイトの資料をもとに、個人が非公式に運営するサイトです。令和8年度の全会期の議案・審議結果と一般質問をまとめています。",
+  icons: { icon: "/favicon.svg" },
   manifest: "/manifest.json",
   openGraph: {
-    title: siteTitle,
-    description: siteDescription,
-    images: [ogImage],
-    siteName,
+    title: SITE_TITLE,
+    description:
+      "石巻市議会公式サイトの資料をもとに、個人が非公式に運営するサイトです。令和8年度の全会期の議案・審議結果と一般質問をまとめています。",
+    type: "website",
+    locale: "ja_JP",
+    images: [
+      {
+        url: HERO_IMAGE_PATH,
+        width: 2048,
+        height: 1152,
+        alt: HERO_IMAGE_ALT,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: [ogImage.url],
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
+    title: SITE_TITLE,
+    description:
+      "石巻市議会公式サイトの資料をもとに、個人が非公式に運営するサイトです。令和8年度の全会期の議案・審議結果と一般質問をまとめています。",
+    images: [{ url: HERO_IMAGE_PATH, alt: HERO_IMAGE_ALT }],
   },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#2aa693",
-};
+export const viewport: Viewport = { themeColor: "#144a6b" };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ja">
-      <head>
-        {/* RSSリーダーがサイトのURLからフィードを見つけられるようにする。
-            metadata の alternates に置くと、alternates を返す子ページで丸ごと
-            置き換わって消えるため、全ページ共通の head に直接置く */}
-        <link
-          rel="alternate"
-          type="application/rss+xml"
-          title={BILLS_FEED_TITLE}
-          href={BILLS_FEED_PATH}
-        />
-      </head>
-      <body
-        className={`${notoSansJP.variable} ${lexendGiga.variable} ${notoSerifJP.variable} font-sans antialiased bg-mirai-surface-light`}
-      >
-        <NextTopLoader showSpinner={false} color="#2aa693" />
+      <body>
+        <header className="site">
+          <nav aria-label="サイト内">
+            <Link className="brand" href="/">
+              {SITE_TITLE}
+            </Link>
+            <Link href="/about">このサイトについて</Link>
+            <Link href="/terms">利用規約</Link>
+            <Link href="/privacy">プライバシーポリシー</Link>
+          </nav>
+        </header>
         {children}
+        <footer className="site">
+          <div className="inner">
+            <p>
+              <strong>
+                これは政党チームみらいが運営しているものではありません。
+              </strong>
+              個人が非公式に運営するサイトです。AIインタビュー等のAI機能は提供していません。
+            </p>
+            <p>
+              <a href={EXTERNAL_LINKS.SOURCE_REPO}>
+                このサイトのソースコード（公開リポジトリ・外部リンク）
+              </a>
+              {" ／ "}
+              <a href={EXTERNAL_LINKS.REPORT}>
+                誤りの報告（GitHub Issues・外部リンク）
+              </a>
+              {" ／ "}
+              <a href={EXTERNAL_LINKS.UPSTREAM_REPO}>
+                Fork元の本家リポジトリ（外部リンク）
+              </a>
+            </p>
+            <p>
+              最終更新日: <time dateTime={LAST_UPDATED}>{LAST_UPDATED}</time>
+              {" ／ "}次回更新予定日:{" "}
+              <time dateTime={NEXT_UPDATE}>{NEXT_UPDATE}</time>
+            </p>
+          </div>
+        </footer>
       </body>
     </html>
   );

@@ -1,160 +1,60 @@
-import { Container } from "@/components/layouts/container";
-import { About } from "@/components/top/about";
-import { ComingSoonSection } from "@/components/top/coming-soon-section";
-import { TeamMirai } from "@/components/top/team-mirai";
-import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
-import { BillDisclaimer } from "@/features/bills/client/components/bill-detail/bill-disclaimer";
-import { BillSearchOverlay } from "@/features/bills/client/components/bill-search-overlay";
-import { BillsByTagSection } from "@/features/bills/server/components/bills-by-tag-section";
-import { CategoryTabs } from "@/features/bills/server/components/category-tabs";
-import { FeaturedBillSection } from "@/features/bills/server/components/featured-bill-section";
-import { InterviewOpenBillSection } from "@/features/bills/server/components/interview-open-bill-section";
-import { PastSessionList } from "@/features/bills/server/components/past-session-list";
-import { PreviousSessionSection } from "@/features/bills/server/components/previous-session-section";
-import { getBillSearchData } from "@/features/bills/server/loaders/get-bill-search-data";
-import { loadHomeData } from "@/features/bills/server/loaders/load-home-data";
-import type { BillWithContent } from "@/features/bills/shared/types";
-import { chatBillName } from "@/features/bills/shared/utils/chat-bill-name";
-import { pickHomeSections } from "@/features/bills/shared/utils/pick-home-sections";
-import { HomeChatClient } from "@/features/chat/client/components/home-chat-client";
-import { CurrentDietSession } from "@/features/diet-sessions/client/components/current-diet-session";
-import { getCurrentDietSession } from "@/features/diet-sessions/server/loaders/get-current-diet-session";
-import { getLatestClosedDietSession } from "@/features/diet-sessions/server/loaders/get-latest-closed-diet-session";
-import { getJapanTime } from "@/lib/utils/date";
+import Image from "next/image";
+import { SessionTabs } from "@/components/session-tabs";
+import { HERO_IMAGE_ALT, HERO_IMAGE_PATH } from "@/config/site";
+import { getSiteData } from "@/lib/db";
 
-/** カテゴリタブの「注目」から飛ばす先。 */
-const FEATURED_ANCHOR = "featured";
+export const dynamic = "force-dynamic";
 
-export default async function Home() {
-  const japanTime = getJapanTime();
-  // ゆくゆくタグ機能がマージされたらBFFに統合する
-  const [
-    {
-      billsByTag,
-      featuredBills,
-      interviewOpenBills,
-      comingSoonBills,
-      previousSessionData,
-      pastSessions,
-    },
-    currentSession,
-    latestClosedSession,
-    currentDifficulty,
-    searchData,
-  ] = await Promise.all([
-    loadHomeData(),
-    getCurrentDietSession(japanTime),
-    getLatestClosedDietSession(japanTime),
-    getDifficultyLevel(),
-    getBillSearchData(),
-  ]);
-
-  const inSession = currentSession !== null;
-
-  const { tagGroups, shownBills, featuredBillIds } = pickHomeSections({
-    billsByTag,
-    featuredBills,
-    interviewOpenBills,
-    inSession,
-  });
-
-  const toBillChatContext = (bill: BillWithContent) => {
-    return {
-      name: chatBillName(bill),
-      summary: bill.bill_content?.summary,
-      tags: bill.tags?.map((tag) => tag.label) || [],
-      isFeatured: featuredBillIds.has(bill.id),
-    };
-  };
-
+export default async function HomePage() {
+  const data = await getSiteData();
   return (
-    <>
-      {/* 本日の国会セクション */}
-      <CurrentDietSession
-        session={currentSession}
-        closedSession={latestClosedSession}
-        now={japanTime}
+    <main>
+      <h1>みらい議会＠石巻市</h1>
+      <figure>
+        <Image
+          className="hero"
+          src={HERO_IMAGE_PATH}
+          alt={HERO_IMAGE_ALT}
+          width={2048}
+          height={1152}
+          priority
+        />
+        <figcaption>AIが生成した画像です</figcaption>
+      </figure>
+      <h2>石巻市議会の議案と質問（令和8年度）</h2>
+      <p>
+        石巻市議会公式サイトの資料をもとに、令和8年度（2026年4月〜2027年3月）の全会期について、議案・審議結果と一般質問を会期ごとにまとめています。令和8年度は第2回臨時会・第2回定例会・第3回臨時会・第3回定例会・第4回定例会が開かれ、次は令和9年第1回定例会が開催予定です。
+      </p>
+      <p>
+        第4回定例会（2026年12月）は、市長提出議案41件と一般質問21人分の通告一覧が公表されていますが、議案一覧・議決結果と議会だよりは2026-12-19時点で公式サイトに未公表のため、結果は「議決結果は公式サイトで未公表」と表示しています。公式サイトに載っていない賛否や問答は推測で書いていません。議員ごと・会派ごとの賛否が公表されていない会期では賛否表を作らず、討論・質疑や否決・不認定などの結果から意見の分かれを追える形にします。議員や質問への評価・点数付けはしていません。
+      </p>
+      <SessionTabs
+        sessions={data.sessions}
+        bills={data.bills}
+        questions={data.general_questions}
       />
-
-      <Container>
-        <div className="pt-4">
-          <CategoryTabs
-            billsByTag={billsByTag}
-            featuredAnchor={inSession ? FEATURED_ANCHOR : undefined}
-          />
-        </div>
-        {/* 検索の入口。キーワードとテーマの両方をモーダルに並べる */}
-        <div className="flex justify-end pt-2">
-          <BillSearchOverlay {...searchData} />
-        </div>
-      </Container>
-
-      {/* 議案一覧セクション */}
-      <Container className="">
-        <div className="py-10">
-          <main className="flex flex-col gap-16">
-            {/*
-              AIインタビュー受付中セクション。意見を出せる法案を最初に見せる。
-              会期では絞らない（閉会中でも受付中なら案内する）ため、注目と違って
-              inSession で出し分けない。
-            */}
-            <InterviewOpenBillSection bills={interviewOpenBills} />
-
-            {/*
-              注目の法案は会期中だけ出す。閉会中に「注目」を掲げても、審議が
-              動いていない期間の情報を強調することになる。
-              なお getFeaturedBills はアクティブ会期が無いと全件スコープに
-              落ちるので、データ側だけでは空にならない。
-            */}
-            {inSession && (
-              <section id={FEATURED_ANCHOR}>
-                <FeaturedBillSection bills={featuredBills} />
-              </section>
-            )}
-
-            {/* タグ別議案一覧セクション（タグに紐づく議案を全件出す） */}
-            <BillsByTagSection billsByTag={tagGroups} />
-
-            {/* Coming soonセクション */}
-            <ComingSoonSection bills={comingSoonBills} />
-          </main>
-        </div>
-      </Container>
-
-      {/* 前回の国会セクション（Archive） */}
-      {(previousSessionData || pastSessions.length > 0) && (
-        <div className="bg-mirai-surface-muted py-10">
-          <Container>
-            <div className="flex flex-col gap-10">
-              {previousSessionData && (
-                <PreviousSessionSection
-                  session={previousSessionData.session}
-                  bills={previousSessionData.bills}
-                  totalBillCount={previousSessionData.totalBillCount}
-                />
-              )}
-              <PastSessionList sessions={pastSessions} />
-            </div>
-          </Container>
-        </div>
-      )}
-
-      <Container>
-        {/* みらい議会とは セクション */}
-        <About />
-
-        {/* チームみらいについて セクション */}
-        <TeamMirai />
-
-        {/* 免責事項 */}
-        <BillDisclaimer />
-      </Container>
-
-      {/* チャット機能 */}
-      <HomeChatClient
-        currentDifficulty={currentDifficulty}
-        bills={shownBills.map(toBillChatContext)}
-      />
-    </>
+      <section aria-labelledby="councilors-heading">
+        <h2 id="councilors-heading">議員名簿（{data.councilors.length}人）</h2>
+        <ul className="councilors">
+          {data.councilors.map((c) => (
+            <li key={c.seat_number}>
+              議席{c.seat_number}番 {c.name}
+              {c.role ? `（${c.role}）` : ""}
+            </li>
+          ))}
+        </ul>
+        <p>
+          <a href="https://www.city.ishinomaki.lg.jp/cont/30101000/0014/0400/0800/20260529162147.html">
+            石巻市議会公式サイトの議席図・議員一覧（外部リンク）
+          </a>
+        </p>
+      </section>
+      <section aria-labelledby="about-heading">
+        <h2 id="about-heading">このサイトについて</h2>
+        <p>
+          「みらい議会＠石巻市」は、石巻市議会公式サイトの資料をもとに、個人が非公式に運営するサイトです。政党チームみらいの公式サイトではありません。AIインタビュー等のAI機能は提供していません。
+        </p>
+      </section>
+    </main>
   );
 }
