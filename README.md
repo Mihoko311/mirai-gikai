@@ -18,7 +18,7 @@
 - 本番はNeon前提です。自治体ごとにプロジェクトを分け、リージョンはSingaporeを選びます。
 - 接続文字列はVercelの環境変数 `DATABASE_URL` のみに設定します。コードやチャットに書かないでください。
 - `DATABASE_URL` 未設定のローカル環境では、同梱seedデータ（`web/src/lib/data/seed.json`）で表示するフォールバックがあります。本番でこのフォールバックに頼らないでください。
-- スキーマ: `db/schema.sql`。投入: `DATABASE_URL` を実行環境に設定したうえで `pnpm seed:neon`（seed.jsonをupsertします。詳しい版の追加も同じ経路）。
+- スキーマ: `db/schema.sql`。投入: Vercelのビルド時に `DATABASE_URL`（Vercel環境変数のみ）を使って自動でupsertします。手動では `pnpm seed:neon`。詳しい版の追加も同じ経路です。
 
 ## 開発
 

@@ -6,8 +6,9 @@ import { neon } from "@neondatabase/serverless";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL is not set");
-  process.exit(1);
+  // ローカルビルド等、DATABASE_URL未設定時は投入をスキップする（サイトはseed.jsonで表示）。
+  console.log("DATABASE_URL is not set; skipping Neon seed");
+  process.exit(0);
 }
 const sql = neon(url);
 const schema = await readFile(new URL("../../db/schema.sql", import.meta.url), "utf8");
